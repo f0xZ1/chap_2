@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn Tập Pháp Luật Đại Cương - Bài 2</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
+        .container { background: #ffffff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 600px; width: 100%; }
+        h2 { color: #2c3e50; text-align: center; margin-bottom: 20px; }
+        .setting-group { margin-bottom: 15px; padding: 15px; background: #f8f9fa; border-radius: 8px; border: 1px solid #e9ecef; }
+        .setting-group label { font-size: 1.1em; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+        .setting-group input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+        .setting-group input[type="number"] { margin-top: 10px; padding: 8px; width: 100px; border: 1px solid #ccc; border-radius: 5px; font-size: 1em; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid #f0f2f5; padding-bottom: 10px; }
+        .progress { font-size: 1.1em; font-weight: bold; color: #3498db; }
+        .timer { font-size: 1.1em; font-weight: bold; color: #e74c3c; }
+        .question { font-size: 1.2em; font-weight: bold; color: #2c3e50; margin-bottom: 20px; line-height: 1.5; }
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .option { background: #f8f9fa; border: 2px solid #e9ecef; padding: 15px; border-radius: 8px; cursor: pointer; transition: all 0.2s ease; font-size: 1em; color: #333; }
+        .option:hover { background: #e2e6ea; border-color: #cbd3da; }
+        .correct { background: #2ecc71 !important; border-color: #27ae60 !important; color: white !important; pointer-events: none; }
+        .wrong { background: #e74c3c !important; border-color: #c0392b !important; color: white !important; pointer-events: none; }
+        .disabled { pointer-events: none; opacity: 0.8; }
+        button { background: #3498db; color: white; border: none; padding: 12px 20px; border-radius: 5px; font-size: 1.1em; cursor: pointer; width: 100%; margin-top: 10px; font-weight: bold; }
+        button:hover { background: #2980b9; }
+        #quiz-box, #finish-screen { display: none; }
+        #finish-screen { text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="setup-screen">
+    <h2>Cài đặt bài ôn tập - Bài 2</h2>
+    <div class="setting-group">
+        <label><input type="checkbox" id="shuffle-cb" checked> Xáo trộn thứ tự câu hỏi</label>
+    </div>
+    <div class="setting-group">
+        <label><input type="checkbox" id="timer-cb" onchange="document.getElementById('time-input-container').style.display = this.checked ? 'block' : 'none'"> Bật hẹn giờ (đếm ngược)</label>
+        <div id="time-input-container" style="display: none; margin-left: 28px;">
+            <input type="number" id="time-input" min="1" value="15"> <span>phút</span>
+        </div>
+    </div>
+    <button onclick="startQuiz()">Bắt đầu ngay</button>
+</div>
+
+<div class="container" id="quiz-box">
+    <div class="header">
+        <div class="progress" id="progress">Câu: 1/35</div>
+        <div class="timer" id="timer">--:--</div>
+    </div>
+    <div class="question" id="question-text">Đang tải câu hỏi...</div>
+    <div class="options" id="options-container"></div>
+</div>
+
+<div class="container" id="finish-screen">
+    <h2 style="color: #2ecc71;">Hoàn thành!</h2>
+    <p id="finish-message"></p>
+    <button onclick="location.reload()">Làm lại</button>
+</div>
+
+<script>
+    // Dữ liệu 35 câu hỏi từ Đề cương Bài 2
+    const database = [
+        { q: "Câu 1: Hội đồng nhân dân cấp tỉnh có quyền ban hành loại văn bản nào:", opts: ["Quyết định", "Nghị quyết", "Nghị định", "Cả ba"], ans: 1 },
+        { q: "Câu 2: Trong xã hội cộng sản nguyên thuỷ, các mối quan hệ xã hội được điều chỉnh bởi:", opts: ["Tập quán, tín điều", "Quy phạm pháp luật", "Văn bản quy phạm pháp luật", "Tất cả đều sai"], ans: 0 },
+        { q: "Câu 3: Hình thức trách nhiệm nghiêm khắc nhất theo quy định của pháp luật Việt Nam là?", opts: ["Trách nhiệm kỷ luật", "Trách nhiệm hành chính", "Trách nhiệm dân sự", "Trách nhiệm hình sự"], ans: 3 },
+        { q: "Câu 4: Lịch sử xã hội loài người đã trải qua bao nhiêu kiểu nhà nước và pháp luật:", opts: ["1", "2", "3", "4"], ans: 3 },
+        { q: "Câu 5: Văn bản nào dưới đây quy định mội cách cơ bản về chế độ chính trị, chế độ kinh tế, văn hoá, xã hội và tổ chức bộ máy Nhà nước:", opts: ["Luật tổ chức Quốc hội", "Luật tổ chức Chính phủ", "Luật tổ chức HĐND và UBND", "Hiến pháp"], ans: 3 },
+        { q: "Câu 6: Ở Việt Nam, bộ máy nhà nước được tổ chức dưới hình thức:", opts: ["Tập quyền XHCN", "Phân quyền", "Tam quyền phân lập", "Tất cả đều sai"], ans: 0 },
+        { q: "Câu 7: Bộ máy nhà nước XHCN và Bộ máy Nhà nước tư sản khác nhau ở chỗ:", opts: ["Nhà nước tư bản không có cơ quan hành pháp", "Nhà nước XHCN không có cơ quan tư pháp", "Nhà nước tư bản không có cơ quan tư pháp", "Nhà nước XHCN không tổ chức theo nguyên tắc phân chia quyền lực"], ans: 3 },
+        { q: "Câu 8: Nhà nước và pháp luật là hai hiện tượng xã hội thuộc:", opts: ["Cơ sở hạ tầng", "Kiến trúc thượng tầng", "Quan hệ sản xuất", "Lực lượng sản xuất"], ans: 1 },
+        { q: "Câu 9: Đặc trưng nào sau đây không phải là đặc trưng của pháp luật:", opts: ["Tính bắt buộc chung", "Tính xác định chặt chẽ về mặt hình thức", "Tính đảm bảo được thực hiện bằng Nhà nước", "Tính giai cấp và tính xã hội"], ans: 3 },
+        { q: "Câu 10: Vai trò của pháp luật nước ta là:", opts: ["Công cụ thực hiện đường lối chính sách của Đảng", "Công cụ thực hiện quyền làm chủ của nhân dân", "Công cụ quản lý của nhà nước", "A, B và C đều đúng"], ans: 3 },
+        { q: "Câu 11: Pháp luật là:", opts: ["Hệ thống các quy tắc xử sự chung do Nhà nước ban hành", "Hệ thống các quan hệ xã hội do Nhà nước ban hành", "Hệ thống các quy tắc xử sự chung do Chính phủ ban hành", "Hệ thống các quan hệ xã hội do Chính phủ ban hành"], ans: 0 },
+        { q: "Câu 12: Pháp luật được biểu hiện cụ thể là:", opts: ["Những văn bản quy phạm pháp luật", "Những quy phạm pháp luật", "Luật", "Hiến pháp"], ans: 1 },
+        { q: "Câu 13: Đâu là các hình thức pháp luật?", opts: ["Tập quán pháp, tiền lệ pháp, học lý", "Học lý, tập quán pháp, văn bản pháp luật", "Văn bản pháp luật, học lý, tiền lệ pháp", "Tập quán pháp, tiền lệ pháp, văn bản pháp luật"], ans: 3 },
+        { q: "Câu 14: Cách thức và trình tự lập ra các cơ quan quyền lực tối cao của Nhà nước?", opts: ["Hình thức Nhà nước", "Chế độ chính trị", "Hình thức cấu trúc Nhà nước", "Hình thức chính thể"], ans: 3 },
+        { q: "Câu 15: Chức năng nào không phải là chức năng của pháp luật:", opts: ["Chức năng điều chỉnh các quan hệ xã hội", "Chức năng xây dựng và bảo vệ tổ quốc", "Chức năng bảo vệ các quan hệ xã hội", "Chức năng giáo dục"], ans: 1 },
+        { q: "Câu 16: Đâu không phải là bộ phận của quy phạm pháp luật?", opts: ["Chế định", "Quy định", "Giả định", "Chế tài"], ans: 0 },
+        { q: "Câu 17: Khẳng định nào sau đây là đúng khi nghiên cứu về chức năng của pháp luật?", opts: ["Pháp luật điều chỉnh tất cả mọi quan hệ xã hội", "Pháp luật là công cụ hữu hiệu để bảo vệ lợi ích của mọi giai cấp, tầng lớp và mọi cá nhân trong xã hội", "Pháp luật sinh ra là nhằm cưỡng chế đối với con người", "Pháp luật điều chỉnh các quan hệ xã hội mang tính chất quan trọng phổ biến"], ans: 3 },
+        { q: "Câu 18: Văn bản quy phạm pháp luật được áp dụng bao nhiêu lần trong thực tiễn đời sống?", opts: ["Một lần", "Hai lần", "Nhiều lần", "Tất cả đều sai"], ans: 2 },
+        { q: "Câu 19: Nhà nước thừa nhận các quyết định của cơ quan hành chính hay cơ quan xét xử khi giải quyết những vụ việc cụ thể làm khuôn mẫu áp dụng đối với các vụ việc tương tự là hình thức:", opts: ["Văn bản pháp luật", "Tập quán pháp", "Học lý", "Tiền lệ pháp"], ans: 3 },
+        { q: "Câu 20: Pháp luật là phương tiện để:", opts: ["Bảo vệ các quyền, lợi ích hợp pháp của công dân", "Nhà nước sử dụng làm công cụ chủ yếu quản lý mọi mặt đời sống xã hội", "Hoàn thiện bộ máy nhà nước và tạo lập mối quan hệ ngoại giao", "Cả A, B, C đều đúng"], ans: 3 },
+        { q: "Câu 21: Cấu trúc của quy phạm pháp luật bao gồm bao nhiêu bộ phận?", opts: ["3", "4", "5", "6"], ans: 0 },
+        { q: "Câu 22: Bộ phận nêu lên những chủ thể (cá nhân, tổ chức) và hoàn cảnh của chủ thể cần có những xử sự theo quy định của nhà nước là:", opts: ["Chế định", "Quy định", "Giả định", "Chế tài"], ans: 2 },
+        { q: "Câu 23: Đưa vào cơ sở chữa bệnh là thuộc:", opts: ["Chế tài dân sự", "Chế tài kỷ luật", "Chế tài hành chính", "Chế tài hình sự"], ans: 2 },
+        { q: "Câu 24: Văn bản nào có hiệu lực cao nhất trong các loại văn bản sau của hệ thống VBQPPL tại Việt Nam:", opts: ["Pháp lệnh", "Chỉ thị", "Bộ Luật", "Thông tư"], ans: 2 },
+        { q: "Câu 25: Việc thực hiện pháp luật được đảm bảo bằng:", opts: ["Giáo dục tuyên truyền phổ biến pháp luật", "Cưỡng chế nhà nước", "Hệ thống các cơ quan bảo vệ pháp luật của Nhà nước", "Cả A, B, C đều đúng"], ans: 3 },
+        { q: "Câu 26: Toà án nhân dân đưa các vụ án đi xét xử lưu động thể hiện chủ yếu chức năng nào của pháp luật?", opts: ["Chức năng điều chỉnh các quan hệ xã hội", "Chức năng bảo vệ các quan hệ xã hội", "Chức năng giáo dục", "Chức năng xây dựng ý thức xã hội"], ans: 2 },
+        { q: "Câu 27: Pháp luật không tồn tại trong xã hội nào sau đây?", opts: ["Xã hội không có tư hữu", "Xã hội không có giai cấp", "Xã hội không có nhà nước", "Cả A, B, C đều đúng"], ans: 3 },
+        { q: "Câu 28: Pháp luật có chức năng:", opts: ["Là phương tiện chủ yếu để quản lý mọi mặt đời sống xã hội", "Điều chỉnh và bảo vệ các quan hệ xã hội quan trọng", "Là cơ sở để hoàn thiện bộ máy nhà nước", "Cả A, B, C đều đúng"], ans: 3 },
+        { q: "Câu 29: Hình thức pháp luật nào ra đời đầu tiên?", opts: ["Tập quán pháp", "Học lý", "Tiền lệ pháp", "Văn bản pháp luật"], ans: 0 },
+        { q: "Câu 30: Một trong những phương tiện đảm bảo thực hiện các quy định pháp luật?", opts: ["Giả định", "Chế tài", "Quy định", "Cả ba"], ans: 1 },
+        { q: "Câu 31: Quốc hội có thẩm quyền ban hành:", opts: ["Hiến pháp", "Bộ luật, luật", "Nghị quyết", "Tất cả"], ans: 3 },
+        { q: "Câu 32: Nhận định nào sau đây là sai?", opts: ["Pháp luật được biểu hiện cụ thể là những quy phạm pháp luật", "Bản chất của pháp luật là tính giai cấp, tính xã hội", "Nhà nước và pháp luật không cùng xuất hiện", "Sự tồn tại và phát triển của Nhà nước và pháp luật gắn liền với sự tồn tại và đấu tranh giai cấp"], ans: 2 },
+        { q: "Câu 33: Theo chủ nghĩa Mác – Lênin, nhà nước và pháp luật là hai hiện tượng xã hội:", opts: ["Cùng phát sinh, phát triển, cùng tồn tại và tiêu vong.", "Luôn luôn phát sinh, phát triển và tồn tại cùng với xã hội loài người", "Nhà nước có thể bị tiêu vong còn pháp luật thì tồn tại mãi mãi", "Pháp luật có thể bị mất đi còn nhà nước thì cùng tồn tại với xã hội loài người"], ans: 0 },
+        { q: "Câu 34: Pháp luật thể hiện ý chí của … trong xã hội.", opts: ["Tất cả các giai cấp", "Giai cấp thống trị", "Giai cấp nắm quyền lực nhà nước", "B và C đều đúng"], ans: 3 },
+        { q: "Câu 35: Các thuộc tính của pháp luật là:", opts: ["Tính quy phạm phổ biến", "Tính xác định chặt chẽ về mặt hình thức", "Cả A và B đều đúng", "Cả A và B đều sai"], ans: 2 }
+    ];
+
+    let questions = [], currentQIndex = 0, timerInterval, totalSeconds = 0, isTimerActive = false;
+
+    function shuffleArray(array) {
+        let a = [...array];
+        for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+        return a;
+    }
+
+    function formatTime(sec) { return `${Math.floor(sec/60).toString().padStart(2,'0')}:${(sec%60).toString().padStart(2,'0')}`; }
+
+    function startQuiz() {
+        const isShuffle = document.getElementById('shuffle-cb').checked;
+        isTimerActive = document.getElementById('timer-cb').checked;
+        questions = isShuffle ? shuffleArray(database) : [...database];
+        
+        if (isTimerActive) {
+            totalSeconds = (parseInt(document.getElementById('time-input').value) || 15) * 60;
+            document.getElementById('timer').innerText = formatTime(totalSeconds);
+            timerInterval = setInterval(() => {
+                totalSeconds--; document.getElementById('timer').innerText = formatTime(totalSeconds);
+                if (totalSeconds <= 0) { clearInterval(timerInterval); endQuiz(true); }
+            }, 1000);
+        } else { document.getElementById('timer').innerText = "Vô hạn"; }
+        
+        document.getElementById('setup-screen').style.display = 'none';
+        document.getElementById('quiz-box').style.display = 'block';
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        if (currentQIndex >= questions.length) { endQuiz(false); return; }
+        const qData = questions[currentQIndex];
+        document.getElementById('progress').innerText = `Câu: ${currentQIndex + 1}/${questions.length}`;
+        document.getElementById('question-text').innerText = qData.q;
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        
+        qData.opts.forEach((text, i) => {
+            const btn = document.createElement('div'); btn.className = 'option'; btn.innerText = text;
+            btn.onclick = () => {
+                if (i === qData.ans) {
+                    btn.classList.add('correct'); document.querySelectorAll('.option').forEach(b => b.classList.add('disabled'));
+                    setTimeout(() => { currentQIndex++; loadQuestion(); }, 1000);
+                } else { btn.classList.add('wrong'); }
+            };
+            container.appendChild(btn);
+        });
+    }
+
+    function endQuiz(isTimeOut) {
+        clearInterval(timerInterval);
+        document.getElementById('quiz-box').style.display = 'none';
+        document.getElementById('finish-screen').style.display = 'block';
+        document.getElementById('finish-message').innerHTML = isTimeOut ? `Hết giờ! Bạn làm được ${currentQIndex}/${questions.length} câu.` : `Hoàn thành xuất sắc toàn bộ ${questions.length} câu hỏi!`;
+    }
+</script>
+</body>
+</html>
